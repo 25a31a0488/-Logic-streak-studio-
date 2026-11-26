@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logic Streak Studio</title>
+  <style>
+    :root {
+      --lilac-bg: #faf6ff;
+      --lilac-soft: #f2e8ff;
+      --lilac-mid: #dcc6ff;
+      --lilac-accent: #8c52ff;
+      --lilac-deep: #6832d9;
+      --lilac-glow: rgba(140, 82, 255, 0.25);
+      --white: #ffffff;
+      --text-main: #241738;
+      --text-muted: #685784;
+      --border-lilac: #e5d6ff;
+      --danger: #d9386a;
+      --warning: #9a5b00;
+      --warning-bg: #fff8ea;
+      --shadow-card: 0 10px 28px rgba(104, 50, 217, 0.08);
+      --shadow-bubble: 0 8px 18px rgba(104, 50, 217, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.75);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+
+    body {
+      background: linear-gradient(165deg, #fdfaff 0%, #f4ebff 48%, #ede0ff 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .login-gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .login-card {
+      width: 100%; max-width: 430px; background: var(--white);
+      border: 2px solid var(--lilac-mid); border-radius: 26px; padding: 26px 22px;
+      box-shadow: 0 16px 38px rgba(104, 50, 217, 0.14); text-align: center;
+    }
+    .login-card label { display: block; text-align: left; font-size: 0.84rem; font-weight: 700; color: var(--lilac-deep); margin-top: 12px; }
+    .login-input { width: 100%; padding: 10px 13px; margin-top: 5px; border-radius: 13px; border: 1.5px solid var(--lilac-mid); background: #fcf9ff; font-size: 0.92rem; }
+    .pass-rules { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: #f6eeff; font-size: 0.78rem; text-align: left; }
+    .pass-rules div.ok { color: #15803d; font-weight: 700; }
+    .pass-rules div.bad { color: #685784; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
+
+    .topbar {
+      background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px);
+      border: 1.5px solid var(--border-lilac); border-radius: 24px; padding: 16px 22px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      box-shadow: var(--shadow-card); margin-bottom: 18px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-orb {
+      width: 46px; height: 46px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 28%, #ffffff 0%, #c79eff 36%, #7d42f5 88%);
+      box-shadow: var(--shadow-bubble); display: flex; align-items: center; justify-content: center;
+      color: #ffffff; font-weight: 800; font-size: 1.15rem;
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 800; color: var(--lilac-deep); }
+    .brand p { font-size: 0.82rem; color: var(--text-muted); }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .user-chip {
+      background: var(--lilac-soft); border: 1px solid var(--lilac-mid);
+      color: var(--lilac-deep); padding: 8px 14px; border-radius: 999px; font-size: 0.84rem; font-weight: 600;
+    }
+
+    .bubble-btn {
+      position: relative; border: none; border-radius: 999px; padding: 10px 18px;
+      font-size: 0.9rem; font-weight: 700; color: #ffffff;
+      background: linear-gradient(180deg, #b388ff 0%, #864aff 58%, #672fd6 100%);
+      box-shadow: var(--shadow-bubble); cursor: pointer;
+      transition: transform 0.16s ease, filter 0.16s ease; overflow: hidden;
+    }
+    .bubble-btn::before {
+      content: ""; position: absolute; top: 2px; left: 12%; width: 76%; height: 42%;
+      border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.05));
+      pointer-events: none;
+    }
+    .bubble-btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.04); }
+    .bubble-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+
+    .bubble-btn.light {
+      color: var(--lilac-deep); background: linear-gradient(180deg, #ffffff 0%, #f1e6ff 100%);
+      border: 1.5px solid var(--lilac-mid);
+      box-shadow: 0 5px 14px rgba(104, 50, 217, 0.1), inset 0 2px 3px rgba(255, 255, 255, 0.9);
+    }
+    .bubble-btn.danger {
+      background: linear-gradient(180deg, #ff749e 0%, #e13b6d 65%, #b82350 100%);
+      box-shadow: 0 7px 16px rgba(225, 59, 109, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.65);
+    }
+
+    .alert-stack { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .banner {
+      background: var(--white); border: 1.5px solid var(--lilac-mid);
+      border-left: 6px solid var(--lilac-accent); border-radius: 18px; padding: 13px 18px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: var(--shadow-card);
+    }
+    .banner.live { background: linear-gradient(90deg, #ffffff 0%, #f4eaff 100%); border-color: #b78cff; }
+    .banner.warn { background: var(--warning-bg); border-color: #f3c677; border-left-color: #d98200; color: var(--warning); }
+
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .stat-card { background: var(--white); border: 1.5px solid var(--border-lilac); border-radius: 22px; padding: 18px; box-shadow: var(--shadow-card); }
+    .stat-card.clickable { cursor: pointer; }
+    .stat-card.clickable:hover { transform: translateY(-3px); border-color: var(--lilac-accent); }
+    .stat-label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+    .stat-value { font-size: 1.75rem; font-weight: 800; color: var(--lilac-deep); }
+    .stat-sub { font-size: 0.8rem; color: var(--lilac-accent); margin-top: 4px; font-weight: 600; }
+    .panel { background: var(--white); border: 1.5px solid var(--border-lilac); border-radius: 24px; padding: 22px; box-shadow: var(--shadow-card); margin-bottom: 22px; }
+    .panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .panel-title { font-size: 1.2rem; font-weight: 800; color: var(--lilac-deep); }
+    .panel-desc { font-size: 0.88rem; color: var(--text-muted); }
+
+    .controls-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; background: var(--lilac-soft); border: 1px solid var(--lilac-mid);
+      border-radius: 18px; padding: 14px 16px; margin-bottom: 18px;
+    }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .choice-pill {
+      padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--lilac-mid);
+      background: var(--white); color: var(--lilac-deep); font-weight: 700; font-size: 0.84rem; cursor: pointer;
+    }
+    .choice-pill.active { background: linear-gradient(180deg, #a678ff 0%, #7a3ef2 100%); color: #ffffff; border-color: #7a3ef2; }
+
+    .topics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .topic-card {
+      background: linear-gradient(180deg, #ffffff 0%, #fbf7ff 100%); border: 1.5px solid var(--border-lilac);
+      border-radius: 22px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    .topic-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .topic-day { font-size: 0.75rem; font-weight: 800; color: var(--lilac-accent); background: var(--lilac-soft); padding: 4px 10px; border-radius: 999px; }
+    .status-badge { font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--lilac-soft); color: var(--lilac-deep); border: 1px solid var(--lilac-mid); }
+    .status-badge.done { background: #e8dcff; color: #4a1bb5; }
+    .status-badge.locked { background: #f5f2fa; color: #7d6f96; }
+    .topic-name { font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin-top: 6px; }
+    .topic-meta { font-size: 0.84rem; color: var(--text-muted); }
+
+    .special-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .special-box { background: linear-gradient(145deg, #ffffff 0%, #f3e8ff 100%); border: 1.5px solid var(--lilac-mid); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+
+    .prep-section-box { background: #fcf9ff; border: 1.5px solid var(--border-lilac); border-radius: 20px; padding: 18px; margin-bottom: 18px; }
+    .prep-section-title { font-size: 1.02rem; font-weight: 800; color: var(--lilac-deep); margin-bottom: 12px; }
+    .formula-list, .shortcut-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    .formula-item { background: var(--white); border: 1px solid var(--border-lilac); border-radius: 14px; padding: 11px 14px; font-size: 0.88rem; }
+    .formula-item strong { display: block; color: var(--lilac-deep); margin-bottom: 3px; font-size: 0.86rem; }
+    .shortcut-card { background: linear-gradient(180deg, #ffffff 0%, #f6efff 100%); border: 1px solid var(--lilac-mid); border-radius: 14px; padding: 12px 14px; font-size: 0.88rem; }
+    .example-card { background: var(--white); border: 1.5px solid var(--lilac-mid); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; font-size: 0.9rem; }
+    .all-topics-formula-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 12px; }
+    .topic-formula-block { background: var(--white); border: 1.5px solid var(--border-lilac); border-radius: 18px; padding: 16px; }
+    .topic-formula-block h4 { color: var(--lilac-deep); font-size: 0.98rem; margin-bottom: 10px; border-bottom: 1px solid var(--lilac-soft); padding-bottom: 6px; }
+    .topic-formula-block ol { padding-left: 18px; font-size: 0.86rem; display: flex; flex-direction: column; gap: 6px; }
+
+    /* Shiny Glossy 3D Bubble Gaming Badges */
+    .badges-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; }
+    .badge-card {
+      position: relative; border-radius: 26px; padding: 20px 15px 16px; text-align: center;
+      background: linear-gradient(180deg, #ffffff 0%, #f6eeff 65%, #eadbff 100%);
+      border: 2px solid #d5b8ff;
+      box-shadow: 0 12px 24px rgba(96, 42, 204, 0.14), inset 0 3px 6px rgba(255, 255, 255, 0.95), inset 0 -4px 10px rgba(140, 82, 255, 0.12);
+      overflow: hidden; transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .badge-card::before {
+      content: ""; position: absolute; top: -32px; left: -15%; width: 130%; height: 74px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.08) 100%);
+      border-radius: 50%; pointer-events: none;
+    }
+    .badge-card:hover {
+      transform: translateY(-5px) scale(1.015);
+      box-shadow: 0 16px 30px rgba(96, 42, 204, 0.22), inset 0 3px 8px rgba(255, 255, 255, 1);
+    }
+    .badge-card.locked { opacity: 0.62; filter: saturate(0.55); }
+
+    .badge-emblem {
+      position: relative; width: 80px; height: 80px; margin: 0 auto 12px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #ffffff; font-weight: 900; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      border: 3.5px solid #ffffff;
+      box-shadow: 0 10px 20px rgba(68, 28, 152, 0.28), inset 0 4px 8px rgba(255, 255, 255, 0.9), inset 0 -5px 10px rgba(0, 0, 0, 0.22);
+    }
+    .badge-emblem::after {
+      content: ""; position: absolute; top: 5px; left: 16%; width: 68%; height: 34%;
+      border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.05));
+      pointer-events: none;
+    }
+    .badge-num { font-size: 1.3rem; line-height: 1.05; letter-spacing: -0.02em; }
+    .badge-tag { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.95; }
+
+    .badge-days-pill {
+      display: inline-block; font-size: 0.74rem; font-weight: 800; padding: 3px 11px;
+      border-radius: 999px; background: linear-gradient(180deg, #ffffff 0%, #efe2ff 100%);
+      color: var(--lilac-deep); border: 1px solid var(--lilac-mid); margin-bottom: 6px;
+    }
+    .badge-title { font-size: 1.02rem; font-weight: 800; color: var(--text-main); }
+    .badge-rank { font-size: 0.78rem; font-weight: 700; color: var(--lilac-accent); margin-bottom: 8px; }
+    .badge-quote {
+      font-size: 0.78rem; font-style: italic; color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.85); border-radius: 14px; padding: 8px 10px;
+      border: 1px solid #e7d5ff;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border-lilac); }
+    th { background: var(--lilac-soft); color: var(--lilac-deep); font-weight: 800; }
+
+    .test-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--lilac-soft); border: 1.5px solid var(--lilac-mid); border-radius: 20px; padding: 14px 18px; margin-bottom: 18px; }
+    .timer-pill { background: linear-gradient(180deg, #9f6eff 0%, #6d33e0 100%); color: #ffffff; font-weight: 800; font-size: 1.05rem; padding: 8px 16px; border-radius: 999px; }
+    .test-layout { display: grid; grid-template-columns: 1fr 250px; gap: 18px; }
+    @media (max-width: 820px) { .test-layout { grid-template-columns: 1fr; } }
+    .question-box { background: #fcf9ff; border: 1.5px solid var(--border-lilac); border-radius: 20px; padding: 20px; }
+    .option-btn { width: 100%; text-align: left; padding: 12px 15px; margin-top: 10px; border-radius: 14px; border: 1.5px solid var(--border-lilac); background: var(--white); font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+    .option-btn.selected { background: linear-gradient(180deg, #a678ff 0%, #7a3ef2 100%); color: #ffffff; border-color: #6d33e0; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+    .pal-btn { height: 36px; border-radius: 10px; border: 1px solid var(--lilac-mid); background: var(--white); color: var(--lilac-deep); font-weight: 700; cursor: pointer; }
+    .pal-btn.answered { background: #cbb2ff; color: #2c1263; }
+    .pal-btn.current { background: #7a3ef2; color: #ffffff; }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 12px; }
+    .cal-day { padding: 10px 4px; border-radius: 12px; text-align: center; font-size: 0.84rem; font-weight: 700; background: #f8f3ff; border: 1px solid var(--border-lilac); color: var(--text-muted); }
+    .cal-day.active-day { background: linear-gradient(180deg, #ab7eff 0%, #783cf0 100%); color: #ffffff; border-color: #6d33e0; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(36, 23, 56, 0.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: var(--white); border: 2px solid var(--lilac-mid); border-radius: 24px; max-width: 540px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 22px; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .modal-head h3 { color: var(--lilac-deep); font-size: 1.15rem; }
+    .review-item { background: #fcf9ff; border: 1px solid var(--border-lilac); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; font-size: 0.88rem; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="loginGate" class="login-gate">
+    <div class="login-card">
+      <div class="brand-orb" style="margin:0 auto 10px;">LS</div>
+      <h1 style="color:var(--lilac-deep); font-size:1.3rem;">Logic Streak Studio</h1>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-top:4px;">Enter student credentials to open your streak studio</p>
+      <form id="gateForm" onsubmit="submitGateLogin(event)">
+        <label for="gateName">Student Name</label>
+        <input type="text" id="gateName" class="login-input" placeholder="Enter student name" required />
+
+        <label for="gateEmail">Student Email</label>
+        <input type="email" id="gateEmail" class="login-input" placeholder="student@gmail.com" required />
+
+        <label for="gatePass">Password (A-Z, a-z, 0-9, Special Char, 8+)</label>
+        <input type="password" id="gatePass" class="login-input" placeholder="e.g., Student@2026" oninput="updateGatePasswordRules()" required />
+
+        <div class="pass-rules" id="gatePassRules">
+          <div id="gr-upper" class="bad">• At least 1 Uppercase letter (A–Z)</div>
+          <div id="gr-lower" class="bad">• At least 1 Lowercase letter (a–z)</div>
+          <div id="gr-num" class="bad">• At least 1 Number (0–9)</div>
+          <div id="gr-spec" class="bad">• At least 1 Special character (!@#$%^&amp;*)</div>
+          <div id="gr-len" class="bad">• Minimum 8 characters</div>
+        </div>
+
+        <button type="submit" class="bubble-btn" style="width:100%; margin-top:16px;">Login &amp; Open Studio</button>
+      </form>
+      <p id="gateStatus" style="font-size:0.8rem; color:var(--danger); margin-top:10px;"></p>
+    </div>
+  </div>
+
+  <div id="appShell" class="container hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-orb">LS</div>
+        <div>
+          <h1>Logic Streak Studio</h1>
+          <p>Daily Aptitude Streaks, Topic Tests, Weekly Final &amp; 30-Min Monthly Contest</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="user-chip" id="userChip">Student</span>
+        <button class="bubble-btn light" onclick="openAdminLogModal()">Session Log</button>
+        <button class="bubble-btn light" onclick="simulate20HourCooldownPass()">Simulate 20h Pass</button>
+        <button class="bubble-btn danger" onclick="simulateStreakEndingSoon()">Test 24h Alert</button>
+        <button class="bubble-btn light" onclick="logoutToGate()">Logout</button>
+      </div>
+    </header>
+
+    <div class="alert-stack" id="alertStack"></div>
+
+    <nav class="nav-tabs" id="mainNav">
+      <button class="bubble-btn" id="nav-dashboard" onclick="switchView('dashboard')">Dashboard &amp; Tests</button>
+      <button class="bubble-btn light" id="nav-prep" onclick="switchView('prep')">Preparation Kit</button>
+      <button class="bubble-btn light" id="nav-badges" onclick="switchView('badges')">14 Gaming Badges</button>
+      <button class="bubble-btn light" id="nav-contest" onclick="switchView('contest')">Monthly Contest (30Q / 30M)</button>
+    </nav>
+
+    <section id="view-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card clickable" onclick="openCalendarModal()">
+          <div class="stat-label">Total Streaks (Calendar)</div>
+          <div class="stat-value" id="statTotalStreaks">0</div>
+          <div class="stat-sub">Tap to open Streak Calendar</div>
+        </div>
+        <div class="stat-card clickable" onclick="openQuestionsModal()">
+          <div class="stat-label">Questions Solved</div>
+          <div class="stat-value" id="statSolvedTotal">0</div>
+          <div class="stat-sub" id="statRightWrongSub">Right: 0 | Wrong: 0 (Tap)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Current Streak</div>
+          <div class="stat-value" id="statCurrentStreak">0 Days</div>
+          <div class="stat-sub">Keep daily momentum</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Highest Streak</div>
+          <div class="stat-value" id="statHighestStreak">0 Days</div>
+          <div class="stat-sub" id="statNextBadgeSub">Next badge: 1 Day</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Average Score</div>
+          <div class="stat-value" id="statAvgScore">0%</div>
+          <div class="stat-sub" id="statTestsCountSub">0 Tests Completed</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">6 Topic Tests &amp; Weekly Final Test</div>
+            <div class="panel-desc">One topic test opens sequentially at a time. After completing a test, a 20-hour cooldown starts before the next test opens. 10 questions = 10 minutes. Switching tabs or leaving the test screen auto-submits!</div>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div>
+            <strong style="font-size:0.86rem; color:var(--lilac-deep); display:block; margin-bottom:6px;">Select Difficulty Level:</strong>
+            <div class="pill-group">
+              <button class="choice-pill active" id="diff-Easy" onclick="setDifficulty('Easy')">Easy</button>
+              <button class="choice-pill" id="diff-Medium" onclick="setDifficulty('Medium')">Medium</button>
+              <button class="choice-pill" id="diff-Hard" onclick="setDifficulty('Hard')">Hard</button>
+            </div>
+          </div>
+          <div>
+            <strong style="font-size:0.86rem; color:var(--lilac-deep); display:block; margin-bottom:4px;">20-Hour Cooldown Timer:</strong>
+            <span id="cooldownDisplay" style="font-weight:800; color:var(--lilac-deep); font-size:0.95rem;">Ready for Next Test</span>
+          </div>
+        </div>
+
+        <div class="topics-grid" id="topicsGrid"></div>
+
+        <div class="special-grid" style="margin-top: 16px;">
+          <div class="special-box">
+            <div>
+              <span class="status-badge" id="weeklyStatusBadge">Locked until 6 Topics Done</span>
+              <h3 class="topic-name" style="margin-top:8px;">Weekly Final Comprehensive Test</h3>
+              <p class="topic-meta">Combined assessment covering all 6 topics. Unlocks once all 6 topic tests are completed (10 Questions • 10 Minutes • Anti-Cheat Lock).</p>
+            </div>
+            <div>
+              <button class="bubble-btn" id="weeklyStartBtn" onclick="startWeeklyFinalTest()" disabled>Start Weekly Final Test</button>
+            </div>
+          </div>
+
+          <div class="special-box">
+            <div>
+              <span class="status-badge done">Monthly Event</span>
+              <h3 class="topic-name" style="margin-top:8px;">Monthly Aptitude Contest</h3>
+              <p class="topic-meta">30 Questions • 30 Minutes • Live Leaderboard &amp; Anti-Cheat Auto-Submit.</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="bubble-btn" onclick="startMonthlyContest()">Start 30Q Contest</button>
+              <button class="bubble-btn light" onclick="switchView('contest')">View Leaderboard</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel hidden" id="lastResultPanel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title" id="lastResultTitle">Latest Test Summary</div>
+            <div class="panel-desc" id="lastResultMeta"></div>
+          </div>
+          <button class="bubble-btn light" onclick="document.getElementById('lastResultPanel').classList.add('hidden')">Hide Review</button>
+        </div>
+        <div id="lastResultSolutions"></div>
+      </div>
+    </section>
+    <section id="view-prep" class="hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Preparation Kit — Topic-Wise Formulas, Shortcuts &amp; Worked Examples</div>
+            <div class="panel-desc">Choose any topic for 12+ normal formulas, fast shortcut tricks when long formulas feel tough, and worked examples—plus all 6 topics below.</div>
+          </div>
+        </div>
+
+        <div class="pill-group" id="prepTopicPills" style="margin-bottom: 18px;"></div>
+
+        <div class="prep-section-box">
+          <div class="prep-section-title" id="prepFormulasHeading">Topic Formulas (12+)</div>
+          <div class="formula-list" id="prepFormulasGrid"></div>
+        </div>
+
+        <div class="prep-section-box">
+          <div class="prep-section-title" id="prepShortcutsHeading">Fast Shortcut Tricks</div>
+          <div class="shortcut-list" id="prepShortcutsGrid"></div>
+        </div>
+
+        <div class="prep-section-box">
+          <div class="prep-section-title" id="prepExamplesHeading">Step-by-Step Worked Examples</div>
+          <div id="prepExamplesList"></div>
+        </div>
+
+        <div class="prep-section-box">
+          <div class="prep-section-title">Complete Topic-Wise Formula Directory (All 6 Topics)</div>
+          <div class="all-topics-formula-grid" id="allTopicsFormulaDirectory"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-badges" class="hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">14 Gaming Streak Badges (1 Day to 1000 Days)</div>
+            <div class="panel-desc">Shiny, bubbly rank badges from Rookie Spark Starter up to Ultimate Millennium God.</div>
+          </div>
+          <div class="pill-group">
+            <button class="choice-pill active" id="filter-all" onclick="setBadgeFilter('all')">All (14)</button>
+            <button class="choice-pill" id="filter-unlocked" onclick="setBadgeFilter('unlocked')">Unlocked</button>
+            <button class="choice-pill" id="filter-locked" onclick="setBadgeFilter('locked')">Locked</button>
+          </div>
+        </div>
+        <div class="badges-grid" id="badgesGrid"></div>
+      </div>
+    </section>
+
+    <section id="view-contest" class="hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Monthly Aptitude Contest — 30 Questions • 30 Minutes</div>
+            <div class="panel-desc">Compete across all 6 aptitude topics in 30 minutes with anti-cheat monitoring.</div>
+          </div>
+          <button class="bubble-btn" onclick="startMonthlyContest()">Launch 30Q / 30M Contest</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Rank</th><th>Student</th><th>Score (out of 30)</th><th>Accuracy</th><th>Streak</th></tr>
+          </thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-test" class="hidden">
+      <div class="panel">
+        <div class="test-header">
+          <div>
+            <div class="panel-title" id="activeTestTitle">Aptitude Test</div>
+            <div class="panel-desc">Do not switch tabs or leave the window—leaving auto-submits your test.</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div class="timer-pill" id="testTimerPill">10:00</div>
+            <button class="bubble-btn danger" onclick="submitActiveTest('Manual Submit')">Submit Test</button>
+          </div>
+        </div>
+
+        <div class="test-layout">
+          <div class="question-box" id="questionStage"></div>
+          <div>
+            <div class="panel" style="padding:14px; margin-bottom:0;">
+              <strong style="font-size:0.88rem; color:var(--lilac-deep);">Question Palette</strong>
+              <div class="palette-grid" id="paletteGrid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="calendarModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="calendarTitle">Streak Calendar</h3>
+        <button class="bubble-btn light" onclick="closeModal('calendarModal')">Close</button>
+      </div>
+      <div class="cal-grid" id="calendarGrid"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="questionsModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Questions Breakdown</h3>
+        <button class="bubble-btn light" onclick="closeModal('questionsModal')">Close</button>
+      </div>
+      <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:10px;">
+        <div class="stat-card" style="padding:12px;"><div class="stat-label">Total Solved</div><div class="stat-value" id="modalTotalSolved" style="font-size:1.35rem;">0</div></div>
+        <div class="stat-card" style="padding:12px;"><div class="stat-label">Right</div><div class="stat-value" id="modalRightCount" style="font-size:1.35rem;">0</div></div>
+        <div class="stat-card" style="padding:12px;"><div class="stat-label">Wrong</div><div class="stat-value" id="modalWrongCount" style="font-size:1.35rem;">0</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="adminLogModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Login Session Log</h3>
+        <button class="bubble-btn light" onclick="closeModal('adminLogModal')">Close</button>
+      </div>
+      <div id="adminLogList" style="font-size:0.84rem; color:var(--lilac-deep);"></div>
+    </div>
+  </div>
+  <script>
+    const COOLDOWN_MS = 20 * 60 * 60 * 1000;
+
+    const TOPICS = [
+      { id: "quant", day: "Topic 1", name: "Quantitative Aptitude", short: "Quant" },
+      { id: "logical", day: "Topic 2", name: "Logical Reasoning", short: "Logical" },
+      { id: "verbal", day: "Topic 3", name: "Verbal Ability", short: "Verbal" },
+      { id: "di", day: "Topic 4", name: "Data Interpretation", short: "Data Interp." },
+      { id: "spatial", day: "Topic 5", name: "Number & Spatial Logic", short: "Number & Spatial" },
+      { id: "gate", day: "Topic 6", name: "GATE General Aptitude", short: "GATE Apt." }
+    ];
+
+    const BADGES_14 = [
+      { days: 1, name: "Spark Starter", rank: "Rookie", quote: "Every great journey begins with one step!", icon: "1D", tag: "SPARK", grad: "linear-gradient(155deg, #ffe373 0%, #ff9d1c 52%, #e85d04 100%)" },
+      { days: 3, name: "Flame Rookie", rank: "Rookie", quote: "Keep the fire alive!", icon: "3D", tag: "FLAME", grad: "linear-gradient(155deg, #ffb36b 0%, #ff4d6d 55%, #c9184a 100%)" },
+      { days: 7, name: "Week Warrior", rank: "Fighter", quote: "A week of effort builds strength!", icon: "7D", tag: "WARRIOR", grad: "linear-gradient(155deg, #90e0ef 0%, #4895ef 52%, #3f37c9 100%)" },
+      { days: 30, name: "Streak Slayer", rank: "Fighter", quote: "Consistency is your superpower!", icon: "30D", tag: "SLAYER", grad: "linear-gradient(155deg, #ffd166 0%, #f77f00 55%, #d62828 100%)" },
+      { days: 50, name: "Discipline Knight", rank: "Knight", quote: "Discipline turns practice into progress!", icon: "50D", tag: "KNIGHT", grad: "linear-gradient(155deg, #d8b4fe 0%, #9333ea 55%, #581c87 100%)" },
+      { days: 100, name: "Centurion Hero", rank: "Elite", quote: "100 days of dedication! What a milestone!", icon: "100D", tag: "CENTURION", grad: "linear-gradient(155deg, #fde047 0%, #a855f7 52%, #4c1d95 100%)" },
+      { days: 150, name: "Mind Conqueror", rank: "Elite", quote: "Your mind is unstoppable!", icon: "150D", tag: "CONQUEROR", grad: "linear-gradient(155deg, #a5f3fc 0%, #3b82f6 52%, #1e3a8a 100%)" },
+      { days: 200, name: "Focus Dragon", rank: "Master", quote: "Focus today, excel tomorrow!", icon: "200D", tag: "DRAGON", grad: "linear-gradient(155deg, #c084fc 0%, #6d28d9 52%, #312e81 100%)" },
+      { days: 250, name: "Elite Predator", rank: "Master", quote: "You are in a league of your own!", icon: "250D", tag: "PREDATOR", grad: "linear-gradient(155deg, #fef08a 0%, #f59e0b 52%, #b45309 100%)" },
+      { days: 300, name: "Unstoppable Titan", rank: "Legend", quote: "Nothing can stop your streak!", icon: "300D", tag: "TITAN", grad: "linear-gradient(155deg, #7dd3fc 0%, #6366f1 52%, #4338ca 100%)" },
+      { days: 365, name: "Yearly Legend", rank: "Legend", quote: "A whole year of relentless practice!", icon: "365D", tag: "LEGEND", grad: "linear-gradient(155deg, #fef08a 0%, #fb923c 52%, #ea580c 100%)" },
+      { days: 500, name: "Grandmaster", rank: "Mythic", quote: "Greatness is built one day at a time!", icon: "500D", tag: "MASTER", grad: "linear-gradient(155deg, #f5d0fe 0%, #c026d3 52%, #581c87 100%)" },
+      { days: 700, name: "Immortal Champion", rank: "Mythic", quote: "Your dedication reaches new heights!", icon: "700D", tag: "IMMORTAL", grad: "linear-gradient(155deg, #a5b4fc 0%, #db2777 55%, #831843 100%)" },
+      { days: 1000, name: "Millennium God", rank: "Ultimate", quote: "1000 days of dedication. A legacy for life!", icon: "1000D", tag: "GOD", grad: "linear-gradient(145deg, #fef08a 0%, #f472b6 36%, #8b5cf6 70%, #1e1b4b 100%)" }
+    ];
+    const PREP_DATA = {
+      quant: {
+        formulas: [
+          ["Percentage Change", "((New - Old) / Old) * 100"],
+          ["Successive % Change", "a + b + (ab / 100)"],
+          ["Profit %", "(Profit / Cost Price) * 100"],
+          ["Loss %", "(Loss / Cost Price) * 100"],
+          ["Discount %", "(MP - SP) / MP * 100"],
+          ["Simple Interest", "(P * R * T) / 100"],
+          ["Compound Interest", "P * (1 + R/100)^T"],
+          ["CI - SI (2 Years)", "P * (R/100)^2"],
+          ["Average Speed", "2xy / (x + y)"],
+          ["Distance Formula", "Distance = Speed * Time"],
+          ["Together Work Days", "xy / (x + y)"],
+          ["Ratio Mean Proportional", "sqrt(a * b)"]
+        ],
+        shortcuts: [
+          ["X% of Y = Y% of X", "Swap percentages to compute faster mentally."],
+          ["LCM Work Method", "Assume total work = LCM of days."],
+          ["Opposite Speeds Add", "Add speeds when objects approach each other."],
+          ["Same Speeds Subtract", "Subtract speeds when one chases another."],
+          ["Last Digit Cycle of 4", "Divide power by 4 to find unit digit."]
+        ],
+        examples: [
+          { q: "Two discounts of 20% and 10% on Rs. 1,000?", steps: "800 after 20%, minus 80 (10%) = Rs. 720." },
+          { q: "Speeds 60 km/h and 40 km/h over equal distance?", steps: "2*60*40 / 100 = 48 km/h." },
+          { q: "A in 12h, B empties in 24h together?", steps: "Net 1/24 per hour -> 24 hours." }
+        ]
+      },
+      logical: {
+        formulas: [
+          ["All A are B", "Implies Some B are A"],
+          ["No A is B", "Implies No B is A"],
+          ["Some A are B", "Implies Some B are A"],
+          ["Linear Seat Gap", "|i - j| - 1"],
+          ["Circular Permutations", "(N - 1)!"],
+          ["Clock Angle", "|30*H - (11/2)*M|"],
+          ["Clock Coincide", "11 times in 12h, 22 times in 24h"],
+          ["Ordinary Year Odd Days", "1 odd day"],
+          ["Leap Year Odd Days", "2 odd days"],
+          ["400-Year Odd Days", "0 odd days"],
+          ["Ranking Total", "Left + Right - 1"],
+          ["Generation Shift", "+1 Parent, -1 Child"]
+        ],
+        shortcuts: [
+          ["Counter-Example Check", "Test if a valid Venn diagram breaks a syllogism."],
+          ["Opposite Seat in Even Circle", "Add N/2 to seat index."],
+          ["Modulo 7 Day Shift", "Remainder of days / 7 shifts weekday."],
+          ["Tag Genders Early", "Mark M/F immediately in blood relations."],
+          ["Right Angle Clocks", "22 times every 12 hours."]
+        ],
+        examples: [
+          { q: "Clock angle at 3:30?", steps: "|90 - 165| = 75 degrees." },
+          { q: "25 days after Monday?", steps: "25 mod 7 = 4 -> Friday." },
+          { q: "Rank 8th left & 12th right?", steps: "8 + 12 - 1 = 19." }
+        ]
+      },
+      verbal: {
+        formulas: [
+          ["Singular vs Plural Verb", "Match verb number with subject"],
+          ["Collective Noun Unit", "Singular verb when acting as one unit"],
+          ["Neither/Nor Rule", "Verb matches nearest subject"],
+          ["Type 1 Conditional", "If + Present, will + V1"],
+          ["Type 2 Conditional", "If + Past, would + V1"],
+          ["Type 3 Conditional", "If + had V3, would have V3"],
+          ["Passive Structure", "Subject + be + V3"],
+          ["Parallelism", "Keep uniform grammar in lists"],
+          ["Prefer Pairing", "prefer X to Y"],
+          ["Superior/Inferior Pairing", "superior/inferior to"],
+          ["Modifier Proximity", "Keep modifier next to target noun"],
+          ["Tone Check", "Identify author intent/attitude"]
+        ],
+        shortcuts: [
+          ["Drop Extreme Choices", "Avoid 'always/never' traps unless stated."],
+          ["Check Fixed Pairs", "Spot prefer...to and between...and."],
+          ["Match Story Tense", "Keep tense consistent across clauses."],
+          ["Fewer vs Less", "Fewer for countable, less for uncountable."],
+          ["Singular Indefinite Pronouns", "Each/everyone takes singular agreement."]
+        ],
+        examples: [
+          { q: "Neither manager nor developers ___ ready?", steps: "'developers' is plural -> 'are'." },
+          { q: "Prefer tea ___ coffee?", steps: "Use 'to'." },
+          { q: "If I ___ rich, I would travel?", steps: "Use 'were'." }
+        ]
+      },
+      di: {
+        formulas: [
+          ["Percentage Share", "(Part / Total) * 100"],
+          ["Percentage Growth", "((Curr - Prev) / Prev) * 100"],
+          ["Bar Ratio", "A : B in simplest form"],
+          ["Average", "Sum / Count"],
+          ["Weighted Average", "Sum(w*x) / Sum(w)"],
+          ["Pie Value", "(Angle / 360) * Total"],
+          ["Pie Angle", "(Part / Total) * 360"],
+          ["Growth Factor", "End / Start"],
+          ["Index % Change", "((I2 - I1) / I1) * 100"],
+          ["Profit Margin %", "(Profit / Revenue) * 100"],
+          ["3-Period Average", "(A + B + C) / 3"],
+          ["Deviation", "Value - Mean"]
+        ],
+        shortcuts: [
+          ["Rough Rounding", "Round numbers when choices are far apart."],
+          ["Cross-Multiply Fractions", "Compare a*d vs b*c for a/b vs c/d."],
+          ["36 Deg = 10% Pie", "Quickly convert pie angles using 36 deg per 10%."],
+          ["Base Denominator Rule", "Always divide by starting value."],
+          ["Sum Sanity Check", "Verify row/col totals first."]
+        ],
+        examples: [
+          { q: "72 deg slice of Rs. 50,000?", steps: "72/360 = 20% -> Rs. 10,000." },
+          { q: "200 to 250 % rise?", steps: "50/200 * 100 = 25%." },
+          { q: "Average of 12, 18, 15?", steps: "45 / 3 = 15." }
+        ]
+      },
+      spatial: {
+        formulas: [
+          ["AP nth Term", "a + (n - 1)*d"],
+          ["AP Sum", "(n/2) * [2a + (n - 1)*d]"],
+          ["GP nth Term", "a * r^(n - 1)"],
+          ["Natural Sum", "n*(n + 1) / 2"],
+          ["Square Sum", "n*(n + 1)*(2n + 1) / 6"],
+          ["Cube Sum", "[n*(n + 1) / 2]^2"],
+          ["3-Face Painted Cube", "8 corners"],
+          ["2-Face Painted Cube", "12*(n - 2)"],
+          ["1-Face Painted Cube", "6*(n - 2)^2"],
+          ["0-Face Painted Cube", "(n - 2)^3"],
+          ["Mirror Flip", "Left-Right swap"],
+          ["Water Flip", "Top-Bottom swap"]
+        ],
+        shortcuts: [
+          ["Difference Table", "Check 1st and 2nd differences in series."],
+          ["Split Odd/Even Series", "Separate alternating sequences."],
+          ["Cube Root for n", "n = cbrt(total small cubes)."],
+          ["Vertical Axis Symmetry", "Check mirror letters quickly."],
+          ["Digit Sum Check", "Sum digits when patterns jump."]
+        ],
+        examples: [
+          { q: "Series 2, 6, 12, 20, 30, ?", steps: "+4,+6,+8,+10,+12 -> 42." },
+          { q: "3x3x3 cube 1-face painted?", steps: "6*(3-2)^2 = 6." },
+          { q: "Sum 1 to 10?", steps: "10*11/2 = 55." }
+        ]
+      },
+      gate: {
+        formulas: [
+          ["nPr", "n! / (n - r)!"],
+          ["nCr", "n! / [r! * (n - r)!]"],
+          ["Probability", "n(E) / n(S)"],
+          ["Complement Prob", "1 - P(E)"],
+          ["Disjoint Union", "P(A) + P(B)"],
+          ["Independent And", "P(A) * P(B)"],
+          ["Log Product", "log(xy) = log(x) + log(y)"],
+          ["Base Change", "log_b(a) = log_c(a) / log_c(b)"],
+          ["Quadratic Sum/Prod", "-b/a and c/a"],
+          ["AM vs GM", "AM >= GM"],
+          ["Two-Set Union", "|A| + |B| - |A and B|"],
+          ["Pigeonhole", ">n items in n boxes -> >=2 in one"]
+        ],
+        shortcuts: [
+          ["1 - P(None)", "Fastest way for 'at least one'."],
+          ["nCr = nC(n-r)", "Pick smaller r to calculate."],
+          ["Plug-In Numbers", "Test simple values in options."],
+          ["Unit Consistency", "Match units before solving."],
+          ["Small n Test", "Try n = 1 or 2 first."]
+        ],
+        examples: [
+          { q: "4 red, 6 blue -> P(red)?", steps: "4 / 10 = 0.4." },
+          { q: "Choose 2 from 5?", steps: "5C2 = 10." },
+          { q: "25 Math, 20 Phy, 10 both out of 40?", steps: "25 + 20 - 10 = 35." }
+        ]
+      }
+    };
+
+    function buildQuestionBank() {
+      const bank = {};
+      TOPICS.forEach((t, tIdx) => {
+        bank[t.id] = [];
+        for (let i = 1; i <= 15; i++) {
+          const diff = i <= 5 ? "Easy" : i <= 10 ? "Medium" : "Hard";
+          const base = (tIdx + 1) * 10 + i;
+          const correctVal = base * 2;
+          bank[t.id].push({
+            id: `${t.id}-${i}`,
+            topic: t.name,
+            difficulty: diff,
+            prompt: `[${t.short} • ${diff}] Question ${i}: Evaluate the analytical expression for factor k = ${base}.`,
+            options: [`${correctVal}`, `${correctVal + 6}`, `${Math.max(2, correctVal - 4)}`, `${correctVal + 12}`],
+            answerIndex: 0,
+            explanation: `For k = ${base} in ${t.name} (${diff}), the answer is ${correctVal}.`
+          });
+        }
+      });
+      return bank;
+    }
+
+    const QUESTION_BANK = buildQuestionBank();
+    function getDefaultState() {
+      const now = Date.now();
+      const dayMs = 86400000;
+      return {
+        loggedIn: false,
+        studentName: "Student",
+        email: "student@gmail.com",
+        difficulty: "Easy",
+        selectedPrepTopic: "quant",
+        badgeFilter: "all",
+        currentStreak: 7,
+        highestStreak: 9,
+        totalStreaks: 7,
+        streakDays: [
+          new Date(now - 6 * dayMs).toISOString().slice(0, 10),
+          new Date(now - 5 * dayMs).toISOString().slice(0, 10),
+          new Date(now - 4 * dayMs).toISOString().slice(0, 10),
+          new Date(now - 3 * dayMs).toISOString().slice(0, 10),
+          new Date(now - 2 * dayMs).toISOString().slice(0, 10),
+          new Date(now - 1 * dayMs).toISOString().slice(0, 10),
+          new Date(now).toISOString().slice(0, 10)
+        ],
+        streakEndingSoon: false,
+        nextTestAvailableAt: 0,
+        completedTopics: [],
+        testHistory: [],
+        adminLogs: ["Studio initialized."],
+        leaderboard: [
+          { name: "Ananya Rao", score: 28, total: 30, streak: 14 },
+          { name: "Karthik V.", score: 26, total: 30, streak: 11 },
+          { name: "Meghana S.", score: 24, total: 30, streak: 7 }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let activeTest = null;
+    let timerInterval = null;
+    let cooldownInterval = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem("logic_streak_studio_v5");
+        if (!raw) return getDefaultState();
+        return { ...getDefaultState(), ...JSON.parse(raw) };
+      } catch (e) { return getDefaultState(); }
+    }
+
+    function saveState() {
+      try { localStorage.setItem("logic_streak_studio_v5", JSON.stringify(state)); } catch (e) {}
+    }
+
+    function checkGatePassword(pw) {
+      return {
+        upper: /[A-Z]/.test(pw),
+        lower: /[a-z]/.test(pw),
+        num: /[0-9]/.test(pw),
+        spec: /[^A-Za-z0-9]/.test(pw),
+        len: pw.length >= 8
+      };
+    }
+
+    function updateGatePasswordRules() {
+      const pw = (document.getElementById("gatePass") || {}).value || "";
+      const c = checkGatePassword(pw);
+      const map = [["gr-upper", c.upper], ["gr-lower", c.lower], ["gr-num", c.num], ["gr-spec", c.spec], ["gr-len", c.len]];
+      map.forEach(([id, ok]) => {
+        const el = document.getElementById(id);
+        if (el) el.className = ok ? "ok" : "bad";
+      });
+      return c.upper && c.lower && c.num && c.spec && c.len;
+    }
+
+    function submitGateLogin(e) {
+      e.preventDefault();
+      const nm = (document.getElementById("gateName").value || "").trim();
+      const em = (document.getElementById("gateEmail").value || "").trim().toLowerCase();
+      const validPw = updateGatePasswordRules();
+      const statusEl = document.getElementById("gateStatus");
+
+      if (!nm || !em.includes("@") || !validPw) {
+        statusEl.textContent = "Enter Student Name, valid Email, and Password with Uppercase, Lowercase, Number, and Special character (8+ chars).";
+        return;
+      }
+
+      statusEl.textContent = "";
+      state.studentName = nm;
+      state.email = em;
+      state.loggedIn = true;
+      state.adminLogs.unshift(`Signed in: ${nm} (${em}) at ${new Date().toLocaleTimeString()}`);
+      saveState();
+      syncGateVisibility();
+      renderAll();
+    }
+
+    function logoutToGate() {
+      state.loggedIn = false;
+      saveState();
+      syncGateVisibility();
+    }
+
+    function syncGateVisibility() {
+      document.getElementById("loginGate").classList.toggle("hidden", state.loggedIn);
+      document.getElementById("appShell").classList.toggle("hidden", !state.loggedIn);
+    }
+
+    function switchView(viewName) {
+      ["dashboard", "prep", "badges", "contest", "test"].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle("hidden", v !== viewName);
+      });
+      ["dashboard", "prep", "badges", "contest"].forEach(tab => {
+        const btn = document.getElementById(`nav-${tab}`);
+        if (btn) btn.classList.toggle("light", tab !== viewName);
+      });
+      if (viewName === "prep") renderPrepKit();
+      if (viewName === "badges") renderBadges();
+      if (viewName === "contest") renderLeaderboard();
+    }
+
+    function setDifficulty(level) {
+      state.difficulty = level;
+      saveState();
+      ["Easy", "Medium", "Hard"].forEach(d => {
+        const el = document.getElementById(`diff-${d}`);
+        if (el) el.classList.toggle("active", d === level);
+      });
+      renderTopics();
+    }
+
+    function simulate20HourCooldownPass() { state.nextTestAvailableAt = 0; saveState(); updateCooldownUI(); renderTopics(); }
+    function simulateStreakEndingSoon() { state.streakEndingSoon = !state.streakEndingSoon; saveState(); renderAlerts(); }
+
+    function updateCooldownUI() {
+      const rem = state.nextTestAvailableAt - Date.now();
+      const disp = document.getElementById("cooldownDisplay");
+      if (!disp) return;
+      if (rem <= 0) {
+        disp.textContent = "Ready for Next Test (00h 00m)";
+      } else {
+        const hrs = Math.floor(rem / 3600000);
+        const mins = Math.floor((rem % 3600000) / 60000);
+        const secs = Math.floor((rem % 60000) / 1000);
+        disp.textContent = `Cooldown Active: ${String(hrs).padStart(2, "0")}h ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`;
+      }
+      renderTopics();
+    }
+
+    function renderAlerts() {
+      const stack = document.getElementById("alertStack");
+      if (!stack) return;
+      const items = [];
+      if (state.currentStreak >= 7) items.push(`<div class="banner live"><strong>Your streak is live!</strong><span>${state.currentStreak}-day active streak unlocked.</span></div>`);
+      if (state.streakEndingSoon) items.push(`<div class="banner warn"><strong>Alert: Your streak is about to end!</strong><span>24-hour streak window is closing soon—complete a test to keep your streak alive.</span></div>`);
+      stack.innerHTML = items.join("");
+    }
+
+    function getTotals() {
+      let solved = 0, right = 0, wrong = 0, sumPct = 0;
+      state.testHistory.forEach(h => {
+        solved += h.total; right += h.right; wrong += h.wrong;
+        sumPct += (h.right / Math.max(1, h.total)) * 100;
+      });
+      return { solved, right, wrong, avg: state.testHistory.length ? Math.round(sumPct / state.testHistory.length) : 0 };
+    }
+
+    function renderStats() {
+      const totals = getTotals();
+      document.getElementById("userChip").textContent = `${state.studentName} (${state.email})`;
+      document.getElementById("statTotalStreaks").textContent = state.totalStreaks;
+      document.getElementById("statSolvedTotal").textContent = totals.solved;
+      document.getElementById("statRightWrongSub").textContent = `Right: ${totals.right} | Wrong: ${totals.wrong} (Tap)`;
+      document.getElementById("statCurrentStreak").textContent = `${state.currentStreak} Days`;
+      document.getElementById("statHighestStreak").textContent = `${state.highestStreak} Days`;
+      const nextB = BADGES_14.find(b => b.days > state.highestStreak);
+      document.getElementById("statNextBadgeSub").textContent = nextB ? `Next: ${nextB.days}d (${nextB.name})` : "Max 1000d Badge!";
+      document.getElementById("statAvgScore").textContent = `${totals.avg}%`;
+      document.getElementById("statTestsCountSub").textContent = `${state.testHistory.length} Tests Completed`;
+    }
+
+    function renderTopics() {
+      const grid = document.getElementById("topicsGrid");
+      if (!grid) return;
+      const inCooldown = Date.now() < state.nextTestAvailableAt;
+      const nextOpenIndex = state.completedTopics.length;
+
+      grid.innerHTML = TOPICS.map((t, idx) => {
+        const isDone = state.completedTopics.includes(t.id);
+        const isOpen = !isDone && idx === nextOpenIndex && !inCooldown;
+        let badge = `<span class="status-badge locked">Locked</span>`, disabled = true, label = "Locked";
+        if (isDone) { badge = `<span class="status-badge done">Completed</span>`; label = "Completed"; }
+        else if (isOpen) { badge = `<span class="status-badge done">Open Now</span>`; disabled = false; label = `Start ${t.short} (10Q / 10M)`; }
+        else if (!isDone && idx === nextOpenIndex && inCooldown) { badge = `<span class="status-badge">20h Cooldown</span>`; label = "Waiting 20h Cooldown"; }
+
+        return `<div class="topic-card"><div><div class="topic-top"><span class="topic-day">${t.day}</span>${badge}</div><div class="topic-name">${t.name}</div><p class="topic-meta" style="margin-top:6px;">10 Questions • 10 Minutes • ${state.difficulty} • Anti-Cheat Lock</p></div><button class="bubble-btn" style="width:100%;" ${disabled ? "disabled" : ""} onclick="startTopicTest('${t.id}')">${label}</button></div>`;
+      }).join("");
+
+      const allSixDone = TOPICS.every(t => state.completedTopics.includes(t.id));
+      const wBtn = document.getElementById("weeklyStartBtn");
+      const wBadge = document.getElementById("weeklyStatusBadge");
+      if (wBtn && wBadge) {
+        wBtn.disabled = !allSixDone || inCooldown;
+        wBadge.textContent = allSixDone ? (inCooldown ? "20h Cooldown Active" : "Unlocked") : `Locked (${state.completedTopics.length}/6 Done)`;
+        wBadge.className = allSixDone ? "status-badge done" : "status-badge locked";
+      }
+    }
+
+    function collectQuestions(topicId, count, difficulty) {
+      let pool = topicId === "all" ? TOPICS.flatMap(t => QUESTION_BANK[t.id] || []) : [...(QUESTION_BANK[topicId] || [])];
+      const combined = [...pool.filter(q => q.difficulty === difficulty), ...pool.filter(q => q.difficulty !== difficulty)];
+      return Array.from({ length: count }, (_, i) => ({ ...combined[i % combined.length], qNum: i + 1 }));
+    }
+
+    function startTopicTest(topicId) {
+      if (Date.now() < state.nextTestAvailableAt) return;
+      const t = TOPICS.find(x => x.id === topicId);
+      launchTestEngine({ mode: "topic", topicId: t.id, title: `${t.name} (${state.difficulty})`, durationSec: 600, questions: collectQuestions(t.id, 10, state.difficulty) });
+    }
+
+    function startWeeklyFinalTest() {
+      if (state.completedTopics.length < 6 || Date.now() < state.nextTestAvailableAt) return;
+      launchTestEngine({ mode: "weekly", topicId: "weekly", title: `Weekly Final Test (${state.difficulty})`, durationSec: 600, questions: collectQuestions("all", 10, state.difficulty) });
+    }
+
+    function startMonthlyContest() {
+      launchTestEngine({ mode: "monthly", topicId: "monthly", title: "Monthly Contest (30 Questions • 30 Minutes)", durationSec: 1800, questions: collectQuestions("all", 30, state.difficulty) });
+    }
+
+    function launchTestEngine(config) {
+      clearInterval(timerInterval);
+      activeTest = { ...config, currentIndex: 0, answers: new Array(config.questions.length).fill(null), remainingSec: config.durationSec, submitted: false };
+      switchView("test");
+      document.getElementById("activeTestTitle").textContent = activeTest.title;
+      renderQuestion();
+      updateTimerLabel();
+      timerInterval = setInterval(() => {
+        if (!activeTest || activeTest.submitted) return;
+        activeTest.remainingSec -= 1;
+        updateTimerLabel();
+        if (activeTest.remainingSec <= 0) submitActiveTest("Time Expired (Auto-Submit)");
+      }, 1000);
+    }
+
+    function updateTimerLabel() {
+      if (!activeTest) return;
+      const s = Math.max(0, activeTest.remainingSec);
+      document.getElementById("testTimerPill").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    function renderQuestion() {
+      if (!activeTest) return;
+      const q = activeTest.questions[activeTest.currentIndex];
+      const chosen = activeTest.answers[activeTest.currentIndex];
+      document.getElementById("questionStage").innerHTML = `
+        <div style="font-size:0.82rem; font-weight:700; color:var(--lilac-accent); margin-bottom:6px;">Question ${activeTest.currentIndex + 1} of ${activeTest.questions.length}</div>
+        <h3 style="font-size:1.05rem; margin-bottom:10px;">${q.prompt}</h3>
+        ${q.options.map((opt, idx) => `<button class="option-btn ${chosen === idx ? "selected" : ""}" onclick="selectOption(${idx})">${String.fromCharCode(65 + idx)}. ${opt}</button>`).join("")}
+        <div style="display:flex; justify-content:space-between; margin-top:18px; gap:10px;">
+          <button class="bubble-btn light" ${activeTest.currentIndex === 0 ? "disabled" : ""} onclick="moveQuestion(-1)">Previous</button>
+          <button class="bubble-btn" ${activeTest.currentIndex === activeTest.questions.length - 1 ? "disabled" : ""} onclick="moveQuestion(1)">Next</button>
+        </div>`;
+      document.getElementById("paletteGrid").innerHTML = activeTest.questions.map((_, idx) => {
+        const cls = ["pal-btn"];
+        if (activeTest.answers[idx] !== null) cls.push("answered");
+        if (idx === activeTest.currentIndex) cls.push("current");
+        return `<button class="${cls.join(" ")}" onclick="jumpQuestion(${idx})">${idx + 1}</button>`;
+      }).join("");
+    }
+
+    function selectOption(idx) { if (activeTest) { activeTest.answers[activeTest.currentIndex] = idx; renderQuestion(); } }
+    function moveQuestion(d) { if (activeTest) { const n = activeTest.currentIndex + d; if (n >= 0 && n < activeTest.questions.length) { activeTest.currentIndex = n; renderQuestion(); } } }
+    function jumpQuestion(i) { if (activeTest) { activeTest.currentIndex = i; renderQuestion(); } }
+
+    function submitActiveTest(reason) {
+      if (!activeTest || activeTest.submitted) return;
+      activeTest.submitted = true;
+      clearInterval(timerInterval);
+      let right = 0;
+      const total = activeTest.questions.length;
+      const reviewItems = activeTest.questions.map((q, idx) => {
+        const ua = activeTest.answers[idx];
+        const ok = ua === q.answerIndex;
+        if (ok) right += 1;
+        return { qNum: idx + 1, prompt: q.prompt, userText: ua === null ? "Not Answered" : q.options[ua], correctText: q.options[q.answerIndex], ok, explanation: q.explanation };
+      });
+      state.testHistory.push({ title: activeTest.title, mode: activeTest.mode, total, right, wrong: total - right, reason });
+      if (activeTest.mode === "topic" && !state.completedTopics.includes(activeTest.topicId)) state.completedTopics.push(activeTest.topicId);
+      if (activeTest.mode === "monthly") {
+        const label = `${state.studentName} (${state.email})`;
+        const row = state.leaderboard.find(r => r.name === label);
+        if (row) { if (right > row.score) row.score = right; row.streak = state.currentStreak; }
+        else state.leaderboard.push({ name: label, score: right, total, streak: state.currentStreak });
+      }
+      const todayStr = new Date().toISOString().slice(0, 10);
+      if (!state.streakDays.includes(todayStr)) {
+        state.streakDays.push(todayStr); state.currentStreak += 1; state.totalStreaks += 1;
+        if (state.currentStreak > state.highestStreak) state.highestStreak = state.currentStreak;
+      }
+      state.streakEndingSoon = false;
+      if (activeTest.mode === "topic" || activeTest.mode === "weekly") state.nextTestAvailableAt = Date.now() + COOLDOWN_MS;
+      saveState(); renderAll(); switchView("dashboard");
+      const panel = document.getElementById("lastResultPanel");
+      panel.classList.remove("hidden");
+      document.getElementById("lastResultTitle").textContent = `${activeTest.title} — Score: ${right}/${total}`;
+      document.getElementById("lastResultMeta").textContent = `Right: ${right} • Wrong: ${total - right} • ${reason}`;
+      document.getElementById("lastResultSolutions").innerHTML = reviewItems.map(it => `<div class="review-item"><strong>Q${it.qNum}: ${it.prompt}</strong><br/><span>Your: <strong>${it.userText}</strong> | Correct: <strong>${it.correctText}</strong> (${it.ok ? "Right" : "Wrong"})</span><br/><span style="color:var(--text-muted);">${it.explanation}</span></div>`).join("");
+      activeTest = null;
+    }
+
+    document.addEventListener("visibilitychange", () => { if (document.hidden && activeTest && !activeTest.submitted) submitActiveTest("Auto-Submitted: Tab Switch"); });
+    window.addEventListener("blur", () => { if (activeTest && !activeTest.submitted) submitActiveTest("Auto-Submitted: Left Screen"); });
+    function renderPrepKit() {
+      document.getElementById("prepTopicPills").innerHTML = TOPICS.map(t => `<button class="choice-pill ${state.selectedPrepTopic === t.id ? "active" : ""}" onclick="selectPrepTopic('${t.id}')">${t.name}</button>`).join("");
+      const cur = TOPICS.find(t => t.id === state.selectedPrepTopic) || TOPICS[0];
+      const data = PREP_DATA[cur.id];
+      document.getElementById("prepFormulasHeading").textContent = `${cur.name} — Formulas (${data.formulas.length})`;
+      document.getElementById("prepFormulasGrid").innerHTML = data.formulas.map(([k, v], i) => `<div class="formula-item"><strong>${i + 1}. ${k}</strong><code>${v}</code></div>`).join("");
+      document.getElementById("prepShortcutsHeading").textContent = `${cur.name} — Shortcut Tricks (${data.shortcuts.length})`;
+      document.getElementById("prepShortcutsGrid").innerHTML = data.shortcuts.map(([k, v], i) => `<div class="shortcut-card"><strong style="color:var(--lilac-deep); display:block; margin-bottom:4px;">Trick ${i + 1}: ${k}</strong><span>${v}</span></div>`).join("");
+      document.getElementById("prepExamplesHeading").textContent = `${cur.name} — Worked Examples`;
+      document.getElementById("prepExamplesList").innerHTML = data.examples.map((ex, i) => `<div class="example-card"><strong style="color:var(--lilac-deep);">Example ${i + 1}: ${ex.q}</strong><p style="margin-top:6px;"><strong>Solution:</strong> ${ex.steps}</p></div>`).join("");
+      document.getElementById("allTopicsFormulaDirectory").innerHTML = TOPICS.map(t => `<div class="topic-formula-block"><h4>${t.day}: ${t.name} (${PREP_DATA[t.id].formulas.length} Formulas)</h4><ol>${PREP_DATA[t.id].formulas.map(([l, e]) => `<li><strong>${l}:</strong> <code>${e}</code></li>`).join("")}</ol></div>`).join("");
+    }
+
+    function selectPrepTopic(id) { state.selectedPrepTopic = id; saveState(); renderPrepKit(); }
+
+    function setBadgeFilter(f) {
+      state.badgeFilter = f;
+      ["all", "unlocked", "locked"].forEach(x => { const b = document.getElementById(`filter-${x}`); if (b) b.classList.toggle("active", x === f); });
+      renderBadges();
+    }
+
+    function renderBadges() {
+      const grid = document.getElementById("badgesGrid");
+      if (!grid) return;
+      const list = BADGES_14.filter(b => {
+        const u = state.highestStreak >= b.days;
+        return state.badgeFilter === "unlocked" ? u : state.badgeFilter === "locked" ? !u : true;
+      });
+      grid.innerHTML = list.map(b => {
+        const u = state.highestStreak >= b.days;
+        return `<div class="badge-card ${u ? "" : "locked"}">
+          <div class="badge-emblem" style="background:${b.grad};"><span class="badge-num">${b.icon}</span><span class="badge-tag">${b.tag}</span></div>
+          <div class="badge-days-pill">${b.days} ${b.days === 1 ? "Day" : "Days"} • ${u ? "Unlocked" : "Locked"}</div>
+          <div class="badge-title">${b.name}</div>
+          <div class="badge-rank">Rank: ${b.rank}</div>
+          <div class="badge-quote">"${b.quote}"</div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderLeaderboard() {
+      const tbody = document.getElementById("leaderboardBody");
+      if (!tbody) return;
+      tbody.innerHTML = [...state.leaderboard].sort((a, b) => b.score - a.score).map((r, i) => `<tr><td><strong>#${i + 1}</strong></td><td>${r.name}</td><td><strong>${r.score} / ${r.total}</strong></td><td>${Math.round((r.score / Math.max(1, r.total)) * 100)}%</td><td>${r.streak} Days</td></tr>`).join("");
+    }
+
+    function openCalendarModal() {
+      const now = new Date(), y = now.getFullYear(), m = now.getMonth(), days = new Date(y, m + 1, 0).getDate();
+      document.getElementById("calendarTitle").textContent = `Streak Calendar — ${now.toLocaleString("en-US", { month: "long", year: "numeric" })}`;
+      document.getElementById("calendarGrid").innerHTML = Array.from({ length: days }, (_, i) => {
+        const d = i + 1;
+        const iso = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        return `<div class="cal-day ${state.streakDays.includes(iso) ? "active-day" : ""}">${d}</div>`;
+      }).join("");
+      document.getElementById("calendarModal").classList.add("open");
+    }
+
+    function openQuestionsModal() {
+      const t = getTotals();
+      document.getElementById("modalTotalSolved").textContent = t.solved;
+      document.getElementById("modalRightCount").textContent = t.right;
+      document.getElementById("modalWrongCount").textContent = t.wrong;
+      document.getElementById("questionsModal").classList.add("open");
+    }
+
+    function openAdminLogModal() {
+      document.getElementById("adminLogList").innerHTML = state.adminLogs.map(x => `<div style="margin-top:6px;">• ${x}</div>`).join("");
+      document.getElementById("adminLogModal").classList.add("open");
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function renderAll() {
+      renderAlerts(); renderStats(); renderTopics(); renderPrepKit(); renderBadges(); renderLeaderboard();
+    }
+
+    syncGateVisibility();
+    updateGatePasswordRules();
+    setDifficulty(state.difficulty);
+    renderAll();
+    updateCooldownUI();
+    cooldownInterval = setInterval(updateCooldownUI, 1000);
+  </script>
+</body>
+</html>
